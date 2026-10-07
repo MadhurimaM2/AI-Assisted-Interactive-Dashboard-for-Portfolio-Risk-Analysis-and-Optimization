@@ -1,0 +1,229 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif;
+}
+
+/* ---------------------------------------------------------
+   1. APPLICATION BACKGROUND
+   --------------------------------------------------------- */
+
+.stApp {
+    background-color: #beded2;
+}
+
+
+/* ---------------------------------------------------------
+   2. MAIN CONTENT AREA
+   --------------------------------------------------------- */
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+    max-width: 1400px;
+}
+
+
+/* ---------------------------------------------------------
+   3. TYPOGRAPHY
+   --------------------------------------------------------- */
+
+h1 {
+    color: #102A43;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+h2 {
+    color: #102A43;
+    font-weight: 650;
+    margin-top: 1rem;
+}
+
+h3 {
+    color: #160f3f;
+    font-weight: 600;
+}
+
+p {
+    color: #101a4f;
+    font-weight: 500;
+}
+
+
+/* ---------------------------------------------------------
+   4. NAVIGATION TABS
+   --------------------------------------------------------- */
+
+/* Navigation container */
+div[data-baseweb="tab-list"] {
+    display: flex;
+    width: 100%;
+    gap: 0;
+    background-color: #FFFFFF;
+    border-radius: 10px;
+    padding: 4px;
+    border: 1px solid #a2cbbe;
+    box-shadow: 0 2px 6px rgba(16, 42, 67, 0.05);
+}
+
+/* Individual tabs */
+button[data-baseweb="tab"] {
+    flex: 1;
+    justify-content: center;
+    text-align: center;
+
+    font-size: 16px;
+    font-weight: 600;
+
+    color: #486581;
+
+    padding: 12px 20px;
+    min-height: 52px;
+
+    border-radius: 7px;
+}
+
+/* Active tab */
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #0e840a;
+    background-color: #96d1bc;
+}
+
+/* Tab hover */
+button[data-baseweb="tab"]:hover {
+    color: #70d28b;
+    background-color: #b8eade;
+}
+
+
+/* ---------------------------------------------------------
+   5. METRIC CARDS
+   --------------------------------------------------------- */
+
+div[data-testid="stMetric"] {
+    background-color: #ffffff;
+
+    border: 1px solid #fafbfc;
+    border-radius: 12px;
+
+    padding: 16px;
+
+    box-shadow: 0 2px 6px rgba(16, 42, 67, 0.06);
+}
+
+
+/* Metric labels */
+div[data-testid="stMetricLabel"] {
+    color: #627d98;
+    font-size: 0.9rem;
+}
+
+
+/* Metric values */
+div[data-testid="stMetricValue"] {
+    color: #102A43;
+    font-weight: 500;
+}
+
+
+/* ---------------------------------------------------------
+   6. BUTTONS
+   --------------------------------------------------------- */
+
+.stButton > button {
+    border-radius: 8px;
+
+    border: none;
+
+    background-color: #42c668;
+    color: #FFFFFF;
+
+    font-weight: 600;
+
+    padding: 0.55rem 1.2rem;
+}
+
+
+/* Button hover */
+.stButton > button:hover {
+    background-color: #46d777;
+    color: #ffffff;
+}
+
+
+/* ---------------------------------------------------------
+   7. DATA TABLES
+   --------------------------------------------------------- */
+
+div[data-testid="stDataFrame"] {
+    border: 1px solid #D9E2EC;
+
+    border-radius: 10px;
+
+    overflow: hidden;
+
+    box-shadow: 0 1px 4px rgba(16, 42, 67, 0.04);
+}
+
+
+/* ---------------------------------------------------------
+   8. INPUT WIDGETS
+   --------------------------------------------------------- */
+
+/* Multiselect */
+div[data-baseweb="select"] {
+    border-radius: 8px;
+    color: #41986a;
+}
+
+
+/* Number inputs */
+div[data-testid="stNumberInput"] input {
+    border-radius: 7px;
+}
+
+div[data-testid="stMultiSelect"] [data-baseweb="tag"] {
+    background: #EAF2FB !important;
+    background-color: #225942 !important;
+    border-color: #153d39 !important;
+    border-radius: 6px !important;    
+}
+
+/* Text inside selected asset tags */
+div[data-testid="stMultiSelect"] div[data-baseweb="tag"] span {
+    color: #09241c !important;
+    font-weight: 600 !important;
+}
+
+/* Remove/X icon */
+div[data-testid="stMultiSelect"] div[data-baseweb="tag"] svg {
+    color: #f7fdfb !important;
+}
+
+/* ---------------------------------------------------------
+   9. INFO / SUCCESS / WARNING BOXES
+   --------------------------------------------------------- */
+
+div[data-testid="stAlert"] {
+    border-radius: 10px;
+}
+
+
+/* ---------------------------------------------------------
+   10. DIVIDERS
+   --------------------------------------------------------- */
+
+hr {
+    border-color: #D9E2EC;
+}
+
+
+/* ---------------------------------------------------------
+   11. CAPTIONS
+   --------------------------------------------------------- */
+
+.stCaption {
+    color: #23238b;
+}
