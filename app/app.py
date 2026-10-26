@@ -268,6 +268,7 @@ with tab_portfolio:
         key="asset_selector"
     )
 
+        
     # Update the selected assets and initialize newly added weights.
     if st.button("Done Selecting Assets"):
         if not selected_assets:
@@ -276,9 +277,10 @@ with tab_portfolio:
             old_weights = st.session_state.portfolio_weights.to_dict()
 
             st.session_state.selected_tickers = selected_assets
+            st.session_state.assets_confirmed = True
 
-            # Preserve existing weights where possible.
-            # New assets start at zero until the user assigns weights.
+        # Preserve existing weights where possible.
+        # New assets start at zero until the user assigns weights.
             for ticker in selected_assets:
                 weight_key = f"weight_{ticker}"
 
@@ -288,6 +290,12 @@ with tab_portfolio:
                     st.session_state[weight_key] = old_weights[ticker] * 100
 
             st.rerun()
+
+# Confirmation message
+    if st.session_state.get("assets_confirmed", False):
+        num_assets = len(st.session_state.selected_tickers)
+        st.success(f"{num_assets} assets selected.")
+
 
     # Set Portfolio Weights
 
