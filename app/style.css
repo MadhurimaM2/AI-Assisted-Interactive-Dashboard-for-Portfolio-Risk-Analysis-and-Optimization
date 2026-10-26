@@ -310,3 +310,17 @@ hr {
     margin-top: 0.25rem;
 }
 
+
+/* Selected ticker chips in Portfolio Setup */
+div[data-baseweb="tag"] {
+    background-color: #205C46 !important;
+    color: #FFFFFF !important;
+}
+
+div[data-baseweb="tag"] span {
+    color: #FFFFFF !important;
+}
+
+div[data-baseweb="tag"] svg {
+    fill: #FFFFFF !important;
+}
