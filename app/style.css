@@ -243,35 +243,37 @@ div[data-testid="stDataFrame"] [role="columnheader"] {
    8. INPUT WIDGETS
    --------------------------------------------------------- */
 
+
 /* Multiselect */
 div[data-baseweb="select"] {
     border-radius: 8px;
     color: #41986a;
 }
 
-
-/* Number inputs */
-div[data-testid="stNumberInput"] input {
-    border-radius: 7px;
-}
-
+/* Selected ticker chips */
+div[data-testid="stMultiSelect"] div[data-baseweb="tag"],
 div[data-testid="stMultiSelect"] [data-baseweb="tag"] {
-    background: #EAF2FB !important;
+    background: #225942 !important;
     background-color: #225942 !important;
-    border-color: #153d39 !important;
-    border-radius: 6px !important;    
+    border: 1px solid #153d39 !important;
+    border-radius: 6px !important;
+    color: #ffffff !important;
 }
 
-/* Text inside selected asset tags */
-div[data-testid="stMultiSelect"] div[data-baseweb="tag"] span {
-    color: #09241c !important;
+/* Selected ticker chip text */
+div[data-testid="stMultiSelect"] div[data-baseweb="tag"] span,
+div[data-testid="stMultiSelect"] [data-baseweb="tag"] span {
+    color: #ffffff !important;
     font-weight: 600 !important;
 }
 
-/* Remove/X icon */
-div[data-testid="stMultiSelect"] div[data-baseweb="tag"] svg {
-    color: #f7fdfb !important;
+/* Selected ticker chip remove icon */
+div[data-testid="stMultiSelect"] div[data-baseweb="tag"] svg,
+div[data-testid="stMultiSelect"] [data-baseweb="tag"] svg {
+    color: #ffffff !important;
+    fill: #ffffff !important;
 }
+
 
 /* ---------------------------------------------------------
    9. INFO / SUCCESS / WARNING BOXES
@@ -311,16 +313,4 @@ hr {
 }
 
 
-/* Selected ticker chips in Portfolio Setup */
-div[data-baseweb="tag"] {
-    background-color: #205C46 !important;
-    color: #FFFFFF !important;
-}
 
-div[data-baseweb="tag"] span {
-    color: #FFFFFF !important;
-}
-
-div[data-baseweb="tag"] svg {
-    fill: #FFFFFF !important;
-}
