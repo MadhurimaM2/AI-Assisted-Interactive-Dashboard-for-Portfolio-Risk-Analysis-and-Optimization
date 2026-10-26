@@ -9,7 +9,8 @@ from backend.portfolio import (
     calculate_risk_diagnosis,
     classify_portfolio_risk,
     optimize_minimum_variance,
-    optimize_maximum_sharpe
+    optimize_maximum_sharpe,
+    calculate_efficient_frontier
 )
 
 st.set_page_config(
@@ -30,8 +31,11 @@ with open(CSS_FILE) as f:
 
 st.title("AI-Assisted Portfolio Risk Analysis and Optimization")
 
-st.caption(
-    "An AI-explained interactive dashboard for portfolio risk diagnosis and optimization."
+st.markdown(
+    '<p class="dashboard-tagline">'
+    'An AI-explained interactive dashboard for portfolio risk diagnosis and optimization.'
+    '</p>',
+    unsafe_allow_html=True
 )
 
 st.divider()
@@ -137,6 +141,38 @@ max_sharpe_weights = optimize_maximum_sharpe(
     daily_returns
 )
 
+# Efficient frontier calculations use the currently selected portfolio's tickers.
+efficient_frontier_results = calculate_efficient_frontier(
+    portfolio_weights,
+    daily_returns,
+    min_variance_weights
+)
+simulated_portfolios_df = efficient_frontier_results["simulated_portfolios"]
+frontier_df = efficient_frontier_results["frontier"]
+frontier_expected_returns = efficient_frontier_results["expected_returns"]
+frontier_covariance = efficient_frontier_results["covariance_matrix"]
+
+frontier_tickers = portfolio_weights.index
+frontier_current_weights = portfolio_weights.reindex(frontier_tickers).to_numpy()
+frontier_min_weights = min_variance_weights.reindex(frontier_tickers).to_numpy()
+frontier_max_weights = max_sharpe_weights.reindex(frontier_tickers).to_numpy()
+
+frontier_mu = frontier_expected_returns.to_numpy()
+frontier_cov = frontier_covariance.to_numpy()
+
+current_frontier_return = float(frontier_current_weights @ frontier_mu)
+current_frontier_volatility = float(
+    np.sqrt(max(frontier_current_weights @ frontier_cov @ frontier_current_weights, 0.0))
+)
+min_frontier_return = float(frontier_min_weights @ frontier_mu)
+min_frontier_volatility = float(
+    np.sqrt(max(frontier_min_weights @ frontier_cov @ frontier_min_weights, 0.0))
+)
+max_frontier_return = float(frontier_max_weights @ frontier_mu)
+max_frontier_volatility = float(
+    np.sqrt(max(frontier_max_weights @ frontier_cov @ frontier_max_weights, 0.0))
+)
+
 min_variance_metrics = calculate_portfolio_metrics(
     min_variance_weights,
     daily_returns
@@ -228,21 +264,30 @@ with tab_portfolio:
     selected_assets = st.multiselect(
         "Choose the stocks you want in your portfolio.",
         options=TICKERS,
-        default=st.session_state.selected_tickers
+        default=st.session_state.selected_tickers,
+        key="asset_selector"
     )
 
+    # Update the selected assets and initialize newly added weights.
     if st.button("Done Selecting Assets"):
-
         if not selected_assets:
             st.error("Please select at least one asset.")
-
         else:
+            old_weights = st.session_state.portfolio_weights.to_dict()
+
             st.session_state.selected_tickers = selected_assets
 
-            st.success(
-                f"{len(selected_assets)} assets selected."
-            )
+            # Preserve existing weights where possible.
+            # New assets start at zero until the user assigns weights.
+            for ticker in selected_assets:
+                weight_key = f"weight_{ticker}"
 
+                if ticker not in old_weights:
+                    st.session_state[weight_key] = 0.0
+                elif weight_key not in st.session_state:
+                    st.session_state[weight_key] = old_weights[ticker] * 100
+
+            st.rerun()
 
     # Set Portfolio Weights
 
@@ -252,64 +297,74 @@ with tab_portfolio:
 
     entered_weights = {}
 
-    default_weights = {
-        ticker: weight * 100
-        for ticker, weight in DEFAULT_PORTFOLIO.items()
-    }
-
     for ticker in selected_tickers:
+        weight_key = f"weight_{ticker}"
+
+        # Initialize a widget only if it has no saved value.
+        if weight_key not in st.session_state:
+            st.session_state[weight_key] = (
+                st.session_state.portfolio_weights.get(ticker, 0.0) * 100
+            )
 
         entered_weights[ticker] = st.number_input(
             f"{ticker} weight (%)",
             min_value=0.0,
             max_value=100.0,
-            value=default_weights.get(ticker, 0.0),
             step=1.0,
-            key=f"weight_{ticker}"
+            key=weight_key
         )
 
+
     # Analyze Portfolio
+
 
     analyze_button = st.button("Analyze Portfolio")
 
     if analyze_button:
-
         total_weight = sum(entered_weights.values())
 
         if not np.isclose(total_weight, 100.0):
-
             st.error(
                 f"Portfolio weights must sum to 100%. "
                 f"Current total: {total_weight:.1f}%"
             )
-
         else:
-
             st.session_state.portfolio_weights = pd.Series({
                 ticker: weight / 100
                 for ticker, weight in entered_weights.items()
             })
 
-            portfolio_weights = st.session_state.portfolio_weights
+            # Save the success message before restarting.
+            st.session_state.portfolio_submitted = True
 
-            st.success("Portfolio submitted successfully.")
+            # Recalculate the dashboard using the new weights.
+            st.rerun()
 
-            portfolio_display = pd.DataFrame({
-                "Stock": portfolio_weights.index,
-                "Weight": portfolio_weights.values
-            })
+    # Display the success message after the rerun.
+    if st.session_state.get("portfolio_submitted", False):
+        st.success("Portfolio submitted successfully.")
+        st.session_state.portfolio_submitted = False
 
-            portfolio_display["Weight"] = portfolio_display["Weight"].map(
-                lambda x: f"{x:.1%}"
-            )
+    # Display the saved portfolio weights.
+    portfolio_weights = st.session_state.portfolio_weights
 
-            st.dataframe(
-                portfolio_display,
-                use_container_width=True,
-                hide_index=True
-            )
+    portfolio_display = pd.DataFrame({
+        "Stock": portfolio_weights.index,
+        "Weight": portfolio_weights.values
+    })
+
+    portfolio_display["Weight"] = portfolio_display["Weight"].map(
+        lambda x: f"{x:.1%}"
+    )
+
+    st.dataframe(
+        portfolio_display,
+        use_container_width=True,
+        hide_index=True
+    )
 
     st.divider()
+
 
 # --------------------------------------------------
 # Current Portfolio
@@ -583,6 +638,9 @@ with tab_optimization:
         hide_index=True
     )
 
+    
+    
+    
     st.subheader("Portfolio Allocation Comparison")
 
     allocation_comparison = pd.DataFrame({
@@ -591,15 +649,28 @@ with tab_optimization:
         "Maximum Sharpe": max_sharpe_weights
     }).fillna(0)
 
-    allocation_display = allocation_comparison.map(
-        lambda x: f"{x:.2%}"
+    def style_allocation_column(col):
+        styles = pd.Series("", index=col.index)
+        styles.loc[col.idxmax()] = (
+            "color: #800000; font-weight: bold;"
+        )
+        styles.loc[col.idxmin()] = (
+            "color: #228B22; font-weight: bold;"
+        )
+        return styles
+
+    allocation_styled = (
+        allocation_comparison.style
+        .format("{:.2%}")
+        .apply(style_allocation_column, axis=0)
     )
 
     st.dataframe(
-        allocation_display,
+        allocation_styled,
         use_container_width=True
     )
 
+    
     st.subheader("Risk Contribution Comparison")
 
     risk_comparison = pd.DataFrame({
@@ -608,20 +679,33 @@ with tab_optimization:
         "Maximum Sharpe": max_sharpe_risk_contribution
     }).fillna(0)
 
-    risk_display = risk_comparison.map(
-        lambda x: f"{x:.2%}"
+    def style_risk_column(col):
+        styles = pd.Series("", index=col.index)
+        styles.loc[col.idxmax()] = (
+            "color: #800000; font-weight: bold;"
+        )
+        styles.loc[col.idxmin()] = (
+            "color: #228B22; font-weight: bold;"
+        )
+        return styles
+
+    risk_styled = (
+        risk_comparison.style
+        .format("{:.2%}")
+        .apply(style_risk_column, axis=0)
     )
 
     st.dataframe(
-        risk_display,
+        risk_styled,
         use_container_width=True
     )
 
 # Visualizations
 
+    
     st.subheader("Allocation vs Risk Contribution Across Portfolios")
 
-    fig, axes = plt.subplots(1, 3, figsize=(12, 3.8))
+    fig, axes = plt.subplots(1, 3, figsize=(12, 4))
 
     portfolios = [
         (
@@ -642,45 +726,73 @@ with tab_optimization:
     ]
 
     for ax, (title, weights, risk_contribution) in zip(
-        axes,
-        portfolios
+        axes, portfolios
     ):
-
         comparison = pd.DataFrame({
             "Portfolio Weight": weights,
             "Risk Contribution": risk_contribution
         }).fillna(0)
 
         x = np.arange(len(comparison.index))
-        width = 0.35
+        width = 0.32
 
         ax.bar(
             x - width / 2,
             comparison["Portfolio Weight"] * 100,
             width,
-            label="Portfolio Weight"
+            label="Portfolio Weight",
+            color="#1F24A9",
+            edgecolor="none"
         )
 
         ax.bar(
             x + width / 2,
             comparison["Risk Contribution"] * 100,
             width,
-            label="Risk Contribution"
+            label="Risk Contribution",
+            color="#1FA992",
+            edgecolor="none"
         )
 
         ax.set_xticks(x)
         ax.set_xticklabels(
             comparison.index,
-            rotation=45
+            rotation=45,
+            ha="right",
+            fontsize=8
         )
 
-        ax.set_ylabel("Percentage (%)")
-        ax.set_title(title)
-        ax.legend()
+        ax.set_ylabel("Percentage (%)", fontsize=8)
+        ax.set_title(title, fontsize=10, pad=8)
+        ax.tick_params(axis="y", labelsize=8)
 
-    plt.tight_layout()
+        # Cleaner appearance
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.grid(axis="y", linestyle="--", alpha=0.2)
+        ax.set_axisbelow(True)
+
+    # One shared, compact legend above all three charts
+    handles, labels = axes[0].get_legend_handles_labels()
+
+    fig.legend(
+        handles,
+        labels,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.02),
+        ncol=2,
+        fontsize=8,
+        frameon=False,
+        handlelength=1.2,
+        columnspacing=1.5
+    )
+
+    # Reserve space for the shared legend
+    fig.tight_layout(rect=[0, 0, 1, 0.90])
+
     st.pyplot(fig, use_container_width=True)
     plt.close(fig)
+
 
     st.subheader("Annualized Return Comparison")
 
@@ -690,21 +802,40 @@ with tab_optimization:
         "Maximum Sharpe": max_sharpe_metrics["annualized_return"]
     })
 
-    fig, ax = plt.subplots(figsize=(9, 5))
+    fig, ax = plt.subplots(figsize=(4, 2.3))
 
     bars = ax.bar(
         return_data.index,
-        return_data.values * 100
+        return_data.values * 100,
+        width=0.55,
+        color="#1FA992",
+        edgecolor="none"
     )
 
-    ax.set_ylabel("Annualized Return (%)")
-    ax.set_title("Annualized Return Across Portfolios")
+    ax.bar_label(
+    bars,
+    fmt="%.1f%%",
+    padding=3,
+    fontsize=6
+    )
 
-    ax.tick_params(axis="x", rotation=20)
+    # Clean chart appearance
+    ax.set_ylabel("Annualized Return (%)", fontsize=5)
+    ax.set_title("Annualized Return Across Portfolios", fontsize=7, pad=8)
+    ax.tick_params(axis="both", labelsize=5)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="y", linestyle="--", alpha=0.25)
+    ax.set_axisbelow(True)
+
+    # Leave space for labels above bars
+    ax.margins(y=0.18)
 
     plt.tight_layout()
+    st.pyplot(fig, use_container_width=False)
+    plt.close(fig)
 
-    st.pyplot(fig)
+
 
     st.subheader("Annualized Volatility Comparison")
 
@@ -714,22 +845,40 @@ with tab_optimization:
         "Maximum Sharpe": max_sharpe_metrics["annualized_volatility"]
     })
 
-    fig, ax = plt.subplots(figsize=(9, 5))
+    fig, ax = plt.subplots(figsize=(4, 2.3))
 
     bars = ax.bar(
         volatility_data.index,
-        volatility_data.values * 100
+        volatility_data.values * 100,
+        width=0.55,
+        color="#1FA992",
+        edgecolor="none"
     )
 
-    ax.set_ylabel("Annualized Volatility (%)")
-    ax.set_title("Annualized Volatility Across Portfolios")
+    ax.bar_label(
+    bars,
+    fmt="%.1f%%",
+    padding=3,
+    fontsize=6
+    )
 
-    ax.tick_params(axis="x", rotation=20)
+    # Clean chart appearance
+    ax.set_ylabel("Annualized Volatility (%)", fontsize=5)
+    ax.set_title("Annualized Volatility Across Portfolios", fontsize=7, pad=8)
+    ax.tick_params(axis="both", labelsize=5)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="y", linestyle="--", alpha=0.25)
+    ax.set_axisbelow(True)
+
+    # Leave space for labels above bars
+    ax.margins(y=0.18)
 
     plt.tight_layout()
+    st.pyplot(fig, use_container_width=False)
+    plt.close(fig)
 
-    st.pyplot(fig)
-
+    
     st.subheader("Return vs Volatility Comparison")
 
     comparison = pd.DataFrame({
@@ -750,32 +899,163 @@ with tab_optimization:
     ])
 
     x = np.arange(len(comparison.index))
-    width = 0.35
+    width = 0.32
 
-    fig, ax = plt.subplots(figsize=(8, 4.5))
+    fig, ax = plt.subplots(figsize=(4, 2.3))
 
     ax.bar(
-        x - width/2,
+        x - width / 2,
         comparison["Annualized Return"] * 100,
-        width,
-        label="Annualized Return"
+        width=width,
+        label="Annualized Return",
+        color="#1F24A9",
+        edgecolor="none"
     )
 
     ax.bar(
-        x + width/2,
+        x + width / 2,
         comparison["Annualized Volatility"] * 100,
-        width,
-        label="Annualized Volatility"
+        width=width,
+        label="Annualized Volatility",
+        color="#1FA992",
+        edgecolor="none"
     )
 
-    ax.set_ylabel("Percentage (%)")
+    # Chart title and axis labels
+    ax.set_title(
+        "Annualized Return vs Volatility",
+        fontsize=7,
+        pad=8
+    )
+    ax.set_ylabel("Percentage (%)", fontsize=5)
+
     ax.set_xticks(x)
-    ax.set_xticklabels(comparison.index)
-    ax.set_title("Annualized Return vs Volatility")
-    ax.legend()
+    ax.set_xticklabels(
+        comparison.index,
+        fontsize=5
+    )
+    ax.tick_params(axis="y", labelsize=5)
+
+    # Compact legend above the chart
+    ax.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.0),
+        ncol=2,
+        fontsize=5,
+        frameon=False,
+        handlelength=1.2,
+        columnspacing=1.2
+    )
+
+    # Cleaner styling
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="y", linestyle="--", alpha=0.2)
+    ax.set_axisbelow(True)
+    ax.margins(y=0.20)
 
     plt.tight_layout()
-    st.pyplot(fig)
+
+    st.pyplot(fig, use_container_width=False)
+    plt.close(fig)
+
+
+    st.divider()
+    st.subheader("Efficient Frontier")
+    st.write(
+        "Position of current portfolio with respect to the optimized portfolios and the efficient frontier."
+    )
+
+    fig, ax = plt.subplots(figsize=(5, 2.5))
+
+    scatter = ax.scatter(
+        simulated_portfolios_df["Volatility"] * 100,
+        simulated_portfolios_df["Return"] * 100,
+        c=simulated_portfolios_df["Sharpe Ratio"],
+        cmap="viridis",
+        alpha=0.45,
+        s=6,
+        label="Simulated Portfolios"
+    )
+
+    cbar = fig.colorbar(
+    scatter,
+    ax=ax,
+    label="Sharpe Ratio",
+    fraction=0.035,
+    pad=0.03
+    )
+
+    # Reduce colorbar label size
+    cbar.set_label("Sharpe Ratio", fontsize=6)
+
+    # Reduce the numbers on the color scale
+    cbar.ax.tick_params(labelsize=5)
+
+    if not frontier_df.empty:
+        ax.plot(
+            frontier_df["Volatility"] * 100,
+            frontier_df["Return"] * 100,
+            color="black",
+            linewidth=1.5,
+            label="Efficient Frontier",
+            zorder=3
+        )
+    else:
+        st.warning(
+            "The frontier optimizer did not converge for any target returns. "
+            "The simulated portfolios are still shown."
+        )
+
+    ax.scatter(
+        current_frontier_volatility * 100,
+        current_frontier_return * 100,
+        color="red",
+        marker="X",
+        s=70,
+        edgecolor="black",
+        label="Current Portfolio",
+        zorder=5
+    )
+    ax.scatter(
+        min_frontier_volatility * 100,
+        min_frontier_return * 100,
+        color="blue",
+        marker="D",
+        s=60,
+        edgecolor="black",
+        label="Minimum Variance",
+        zorder=5
+    )
+    ax.scatter(
+        max_frontier_volatility * 100,
+        max_frontier_return * 100,
+        color="orange",
+        marker="*",
+        s=90,
+        edgecolor="black",
+        label="Maximum Sharpe",
+        zorder=5
+    )
+
+    ax.set_xlabel("Annualized Volatility (%)", fontsize=7)
+    ax.set_ylabel("Annualized Expected Return (%)", fontsize=7)
+    ax.set_title("Portfolio Efficient Frontier", fontsize=9, pad=5)
+    ax.legend(
+    loc="best",
+    fontsize=7,
+    frameon=False,
+    markerscale=0.5,
+    handlelength=1,
+    labelspacing=0.3,
+    borderaxespad=0.4
+    )
+    ax.tick_params(axis="both", labelsize=6)
+    ax.grid(alpha=0.2)
+    fig.tight_layout(pad=0.8)
+    st.pyplot(fig, use_container_width=False)
+    plt.close(fig)
+
 
 # --------------------------------------------------
 # GenAI
@@ -786,5 +1066,5 @@ with tab_genai:
     st.header("GenAI Explanation")
 
     st.warning(
-        "GenAI explains the statistical results."
+        "GenAI will explain the statistical results.(WIP)"
     )

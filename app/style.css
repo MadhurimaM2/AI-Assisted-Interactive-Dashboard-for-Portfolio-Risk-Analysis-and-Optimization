@@ -23,7 +23,6 @@ html, body, [class*="css"] {
     max-width: 1400px;
 }
 
-
 /* ---------------------------------------------------------
    3. TYPOGRAPHY
    --------------------------------------------------------- */
@@ -97,6 +96,11 @@ button[data-baseweb="tab"]:hover {
     background-color: #b8eade;
 }
 
+/* Active navigation tab underline */
+div[data-baseweb="tab-highlight"] {
+    background-color: #023315 !important;
+    height: 3px !important;
+}
 
 /* ---------------------------------------------------------
    5. METRIC CARDS
@@ -127,6 +131,23 @@ div[data-testid="stMetricValue"] {
     font-weight: 500;
 }
 
+/* Focused input and selection borders */
+div[data-baseweb="select"] > div:focus-within {
+    border-color: #0a512c !important;
+    box-shadow: 0 0 0 1px #0a512c !important;
+}
+
+/* Focused number inputs */
+div[data-testid="stNumberInput"] input:focus {
+    border-color: #0a512c !important;
+    box-shadow: 0 0 0 1px #0a512c !important;
+}
+
+/* Focused text inputs */
+div[data-testid="stTextInput"] input:focus {
+    border-color: #0a512c !important;
+    box-shadow: 0 0 0 1px #0a512c !important;
+}
 
 /* ---------------------------------------------------------
    6. BUTTONS
@@ -152,6 +173,39 @@ div[data-testid="stMetricValue"] {
     color: #ffffff;
 }
 
+/* Focused buttons */
+.stButton > button:focus,
+.stButton > button:focus-visible {
+    outline: 2px solid #0a512c !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+}
+
+/* Number input: plus and minus buttons */
+div[data-testid="stNumberInput"] button {
+    background-color: #E8F3EC !important;
+    color: #245C3A !important;
+    border-color: #C5D9CC !important;
+}
+
+/* Hover effect */
+div[data-testid="stNumberInput"] button:hover {
+    background-color: #245C3A !important;
+    color: #FFFFFF !important;
+}
+
+/* Button icons */
+div[data-testid="stNumberInput"] button svg {
+    fill: #245C3A !important;
+    color: #245C3A !important;
+}
+
+/* Keep icons white when hovering */
+div[data-testid="stNumberInput"] button:hover svg {
+    fill: #FFFFFF !important;
+    color: #FFFFFF !important;
+}
+
 
 /* ---------------------------------------------------------
    7. DATA TABLES
@@ -167,6 +221,23 @@ div[data-testid="stDataFrame"] {
     box-shadow: 0 1px 4px rgba(16, 42, 67, 0.04);
 }
 
+/* Darker, bolder column headings */
+div[data-testid="stDataFrame"] [role="columnheader"] {
+    color: #102A43 !important;
+    font-weight: 700 !important;
+    font-size: 14px !important;
+}
+
+/* Header text inside the table */
+div[data-testid="stDataFrame"] [role="columnheader"] * {
+    color: #102A43 !important;
+    font-weight: 700 !important;
+    font-size: 14px !important;
+}
+
+div[data-testid="stDataFrame"] [role="columnheader"] {
+    background-color: #EAF0F6 !important;
+}
 
 /* ---------------------------------------------------------
    8. INPUT WIDGETS
@@ -225,5 +296,17 @@ hr {
    --------------------------------------------------------- */
 
 .stCaption {
-    color: #23238b;
+    color: #100a4c;
 }
+
+/* ---------------------------------------------------------
+   12. DASHBOARD CAPTION
+   --------------------------------------------------------- */
+
+.dashboard-tagline {
+    color: #102A43 !important;
+    font-size: 1rem;
+    font-weight: 500;
+    margin-top: 0.25rem;
+}
+
