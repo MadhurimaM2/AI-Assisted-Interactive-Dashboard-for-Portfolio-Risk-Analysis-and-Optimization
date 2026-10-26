@@ -582,6 +582,7 @@ with tab_optimization:
             hide_index=True
         )
 
+
 # --------------------------------------------------
 # Before vs After
 # --------------------------------------------------
@@ -592,23 +593,30 @@ with tab_optimization:
         "Comparison of current portfolio vs the two optimized portfolios"
     )
 
-    comparison_display = comparison_table.copy()
-
+# Create a display-only table.
+# Keep the original comparison_table numeric and unchanged.
     percentage_rows = [
         "Annualized Return",
         "Annualized Volatility",
         "Maximum Drawdown"
     ]
 
-    comparison_display.loc[percentage_rows] = (
-        comparison_display.loc[percentage_rows]
-        .map(lambda x: f"{x:.2%}")
-    )
+    comparison_display = comparison_table.copy().astype(object)
 
-    comparison_display.loc["Sharpe Ratio"] = (
-        comparison_display.loc["Sharpe Ratio"]
-        .map(lambda x: f"{x:.3f}")
-    )
+# Format percentage rows for display only
+    for row in percentage_rows:
+        if row in comparison_display.index:
+            comparison_display.loc[row] = comparison_table.loc[row].map(
+                lambda x: f"{x:.2%}" if pd.notna(x) else "-"
+            )
+
+# Format Sharpe Ratio for display only
+    if "Sharpe Ratio" in comparison_display.index:
+        comparison_display.loc["Sharpe Ratio"] = (
+            comparison_table.loc["Sharpe Ratio"].map(
+                lambda x: f"{x:.3f}" if pd.notna(x) else "-"
+            )
+        )
 
     st.dataframe(
         comparison_display,
@@ -638,9 +646,6 @@ with tab_optimization:
         hide_index=True
     )
 
-    
-    
-    
     st.subheader("Portfolio Allocation Comparison")
 
     allocation_comparison = pd.DataFrame({
@@ -649,15 +654,20 @@ with tab_optimization:
         "Maximum Sharpe": max_sharpe_weights
     }).fillna(0)
 
+
     def style_allocation_column(col):
         styles = pd.Series("", index=col.index)
+
         styles.loc[col.idxmax()] = (
             "color: #800000; font-weight: bold;"
         )
+
         styles.loc[col.idxmin()] = (
             "color: #228B22; font-weight: bold;"
         )
+
         return styles
+
 
     allocation_styled = (
         allocation_comparison.style
@@ -670,7 +680,6 @@ with tab_optimization:
         use_container_width=True
     )
 
-    
     st.subheader("Risk Contribution Comparison")
 
     risk_comparison = pd.DataFrame({
@@ -679,15 +688,20 @@ with tab_optimization:
         "Maximum Sharpe": max_sharpe_risk_contribution
     }).fillna(0)
 
+
     def style_risk_column(col):
         styles = pd.Series("", index=col.index)
+
         styles.loc[col.idxmax()] = (
             "color: #800000; font-weight: bold;"
         )
+
         styles.loc[col.idxmin()] = (
             "color: #228B22; font-weight: bold;"
         )
+
         return styles
+
 
     risk_styled = (
         risk_comparison.style
