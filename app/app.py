@@ -61,7 +61,7 @@ TICKERS = [
     "JPM", "KO", "WMT", "JNJ", "PG", "V", "XOM", "MCD"
 ]
 
-DATA_RAW = Path("data/raw")
+DATA_RAW = Path("Data/raw")
 
 daily_data = {}
 
