@@ -174,11 +174,10 @@ Portfolio-Risk-Analysis-and-Optimization/
 │   └── raw/
 │
 ├── Jupyter_Notebooks/
-│
-├── src/
+│   └── DATA624_Project_Portfolio_Analysis_Code.ipynb 
 │
 ├── .streamlit/
-│   └── secrets.toml
+│   └── secrets.toml        # Local only
 │
 ├── .gitignore
 ├── requirements.txt
@@ -250,8 +249,6 @@ Add your API key:
 ```toml
 GEMINI_API_KEY = "your_gemini_api_key"
 ```
-
-Obtain an API key through Google AI Studio.
 
 ### 5. Run the Application
 
