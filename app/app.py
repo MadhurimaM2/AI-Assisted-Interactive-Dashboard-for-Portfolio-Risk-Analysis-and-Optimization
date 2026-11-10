@@ -100,6 +100,28 @@ if "portfolio_weights" not in st.session_state:
     st.session_state.portfolio_weights = DEFAULT_PORTFOLIO.copy()
 
 # --------------------------------------------------
+# Default GenAI Analysis
+# --------------------------------------------------
+
+DEFAULT_ANALYSIS_FILE = (
+    Path(__file__).parent.parent
+    / "saved_results"
+    / "default_genai_analysis.md"
+)
+
+if "genai_analysis" not in st.session_state:
+    st.session_state["genai_analysis"] = (
+        DEFAULT_ANALYSIS_FILE.read_text(encoding="utf-8")
+        if DEFAULT_ANALYSIS_FILE.exists()
+        else None
+    )
+
+if "genai_analysis_weights" not in st.session_state:
+    st.session_state["genai_analysis_weights"] = (
+        DEFAULT_PORTFOLIO.copy()
+    )
+
+# --------------------------------------------------
 # Active Portfolio
 # --------------------------------------------------
 
