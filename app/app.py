@@ -2,6 +2,9 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+import json
+from google import genai
+import time
 
 from pathlib import Path
 from backend.portfolio import (
@@ -1079,6 +1082,9 @@ with tab_optimization:
     plt.close(fig)
 
 
+
+
+
 # --------------------------------------------------
 # GenAI
 # --------------------------------------------------
@@ -1087,6 +1093,280 @@ with tab_genai:
 
     st.header("GenAI Explanation")
 
-    st.warning(
-        "GenAI will explain the statistical results.(WIP)"
+    st.write(
+        "AI-assisted interpretation of portfolio risk, "
+        "diversification and optimization results."
     )
+
+    st.subheader("AI Portfolio Risk Analyst")
+
+    st.caption(
+        "Generate an explanation of your current portfolio "
+        "and compare it with the optimized portfolios."
+    )
+
+    if st.button("Generate AI Risk Analysis", type="primary"):
+
+        try:
+            api_key = st.secrets["GEMINI_API_KEY"]
+
+            # Initialize Gemini client
+            client = genai.Client(api_key=api_key)
+
+            # --------------------------------------------------
+            # Prepare actual calculated results
+            # --------------------------------------------------
+
+            def clean_weights(weights):
+                """Clean negligible floating-point weights."""
+                cleaned = weights.astype(float).copy()
+                cleaned[cleaned.abs() < 1e-8] = 0.0
+                return cleaned.to_dict()
+
+            portfolio_data = {
+                "Current Portfolio": {
+                    "risk_class": str(current_risk_class),
+                    "annualized_return":
+                        float(metrics["annualized_return"]),
+                    "annualized_volatility":
+                        float(metrics["annualized_volatility"]),
+                    "sharpe_ratio":
+                        float(metrics["sharpe_ratio"]),
+                    "maximum_drawdown":
+                        float(metrics["max_drawdown"]),
+                    "allocations":
+                        clean_weights(portfolio_weights),
+                    "risk_contributions":
+                        current_risk_contribution.astype(float).to_dict()
+                },
+
+                "Minimum Variance": {
+                    "risk_class": str(min_variance_risk_class),
+                    "annualized_return":
+                        float(min_variance_metrics["annualized_return"]),
+                    "annualized_volatility":
+                        float(min_variance_metrics["annualized_volatility"]),
+                    "sharpe_ratio":
+                        float(min_variance_metrics["sharpe_ratio"]),
+                    "maximum_drawdown":
+                        float(min_variance_metrics["max_drawdown"]),
+                    "allocations":
+                        clean_weights(min_variance_weights),
+                    "risk_contributions":
+                        min_variance_risk_contribution.astype(float).to_dict()
+                },
+
+                "Maximum Sharpe": {
+                    "risk_class": str(max_sharpe_risk_class),
+                    "annualized_return":
+                        float(max_sharpe_metrics["annualized_return"]),
+                    "annualized_volatility":
+                        float(max_sharpe_metrics["annualized_volatility"]),
+                    "sharpe_ratio":
+                        float(max_sharpe_metrics["sharpe_ratio"]),
+                    "maximum_drawdown":
+                        float(max_sharpe_metrics["max_drawdown"]),
+                    "allocations":
+                        clean_weights(max_sharpe_weights),
+                    "risk_contributions":
+                        max_sharpe_risk_contribution.astype(float).to_dict()
+                }
+            }
+
+            # --------------------------------------------------
+            # Prepare prompt
+            # --------------------------------------------------
+
+            prompt = f"""
+You are an educational portfolio risk analyst
+for a data science finance dashboard.
+
+Analyze the following calculated portfolio statistics.
+
+PORTFOLIO RESULTS:
+{json.dumps(portfolio_data, indent=2, allow_nan=False)}
+
+Write the response using these sections:
+
+## 1. Current Portfolio Risk Summary
+
+- Explain annualized volatility in clear language.
+- Explain the current risk classification.
+- Treat the risk classification as relative to this
+  dashboard's classification methodology, not a universal
+  or regulatory risk rating.
+- Discuss concentration and diversification using
+  the supplied allocations only.
+- Identify the largest risk contributor, if it can
+  be determined from the supplied values.
+- Explain how allocation differs from risk contribution.
+
+## 2. Portfolio Strategy Comparison
+
+Compare:
+- Current Portfolio
+- Minimum Variance
+- Maximum Sharpe
+
+Discuss:
+- Annualized return
+- Annualized volatility
+- Sharpe ratio
+- Maximum drawdown
+- Relevant allocation changes
+- Relevant risk contribution changes
+
+Explain the trade-offs supported by the statistics.
+
+Describe optimizer results as historical, model-based
+results, not guaranteed improvements.
+
+## 3. Key Observations
+
+Give exactly 3 concise observations grounded
+in the supplied statistics.
+
+## 4. Limitations
+
+Briefly mention the following:
+- Historical performance does not predict future results.
+- Optimization results depend on the estimation period,
+  data and assumptions.
+- The analysis is educational and not investment advice.
+
+IMPORTANT ANALYTICAL RULES:
+
+1. Use only the supplied statistics for numerical claims.
+2. Do not invent missing values, sector classifications,
+   market events, or economic explanations.
+3. Do not describe volatility risk contributions as
+   tail risk. Maximum drawdown is a separate measure.
+4. Do not call an asset a risk dampener solely because
+   its risk contribution is smaller than its allocation.
+5. Discuss concentration carefully. Do not claim
+   diversification is adequate or inadequate without
+   sufficient supporting evidence.
+6. Do not describe any portfolio as universally optimal
+   or suboptimal. Qualify comparisons as historical
+   and conditional on the model's assumptions.
+7. Treat negligible allocations as zero.
+8. Do not claim that a change in allocation necessarily
+   caused a change in returns or risk.
+9. Distinguish percentage values from decimal values.
+   Returns, volatility, drawdown and risk contributions
+   are supplied in their original numeric units.
+10. Do not recommend buying or selling securities.
+11. Use clear, professional language suitable for
+    a data science finance dashboard.
+12. Format the response with clear headings and bullets.
+"""
+
+            # --------------------------------------------------
+            # Generate analysis
+            # --------------------------------------------------
+
+            with st.spinner(
+                "Gemini is analyzing your portfolio..."
+            ):
+                response = client.models.generate_content(
+                    model="gemini-3.8-flash",
+                    contents=prompt
+                )
+
+            # --------------------------------------------------
+            # Save successful response
+            # --------------------------------------------------
+
+            if response.text and response.text.strip():
+
+                st.session_state["genai_analysis"] = (
+                    response.text.strip()
+                )
+
+                st.session_state["genai_analysis_weights"] = (
+                    portfolio_weights.copy()
+                )
+
+                st.session_state["genai_analysis_success"] = True
+
+            else:
+                st.warning(
+                    "Gemini returned an empty response. "
+                    "Your previous analysis, if any, is preserved."
+                )
+
+        except Exception as e:
+
+            st.error(
+                "AI analysis is temporarily unavailable. "
+                "Your portfolio analytics are unaffected."
+            )
+
+            error_text = str(e).upper()
+
+            if "503" in error_text or "UNAVAILABLE" in error_text:
+                st.warning(
+                    "Gemini may be experiencing temporary "
+                    "service congestion. Please try again later."
+                )
+
+            elif (
+                "429" in error_text
+                or "RESOURCE_EXHAUSTED" in error_text
+            ):
+                st.warning(
+                    "Gemini's rate limit or quota may have "
+                    "been reached. Check your API usage and quota."
+                )
+
+            else:
+                st.caption(
+                    f"Technical details: {type(e).__name__}: {e}"
+                )
+
+    # --------------------------------------------------
+    # Display generated analysis
+    # --------------------------------------------------
+
+    if st.session_state.get("genai_analysis"):
+
+        st.divider()
+        st.subheader("AI-Generated Portfolio Insights")
+
+        st.markdown(
+            st.session_state["genai_analysis"]
+        )
+
+        # Check whether the analysis matches current holdings
+        previous_weights = st.session_state.get(
+            "genai_analysis_weights"
+        )
+
+        if previous_weights is not None:
+
+            current_weights = portfolio_weights.reindex(
+                previous_weights.index,
+                fill_value=0.0
+            )
+
+            previous_weights_aligned = previous_weights.reindex(
+                current_weights.index,
+                fill_value=0.0
+            )
+
+            if not np.allclose(
+                current_weights.to_numpy(dtype=float),
+                previous_weights_aligned.to_numpy(dtype=float),
+                atol=1e-8
+            ):
+                st.warning(
+                    "Your portfolio weights have changed since "
+                    "this analysis was generated. Generate a new "
+                    "analysis to reflect your current portfolio."
+                )
+
+        st.caption(
+            "AI-generated educational interpretation of historical "
+            "statistics. Not investment advice."
+        )
+
