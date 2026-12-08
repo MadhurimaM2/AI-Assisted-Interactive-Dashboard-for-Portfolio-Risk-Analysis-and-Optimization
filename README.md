@@ -68,7 +68,7 @@ The methodology consists of the following steps:
 
 2. **Portfolio Constraints:** Each simulated portfolio is long-only, with non-negative asset weights summing to 100%. Portfolios may contain between 1 and 15 holdings.
 
-3. **Volatility Calculation:** Calculate the historical annualized volatility of each simulated portfolio using daily asset returns and a 252-trading-day annualization factor.
+3. **Volatility Calculation:** Calculate the historical annualized volatility of each simulated portfolio using daily asset volatility and a 252-trading-day annualization factor.
 
 4. **Threshold Estimation:** Construct the distribution of simulated portfolio volatilities and calculate its 25th percentile (Q1) and 75th percentile (Q3).
 
